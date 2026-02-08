@@ -1,8 +1,13 @@
 package org.codegym.springbootdemo.model.dto;
 
 import java.math.BigDecimal;
-import lombok.Data;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@AllArgsConstructor
+@NoArgsConstructor
 @Data
 public class GeneralProductInfoDto {
 
