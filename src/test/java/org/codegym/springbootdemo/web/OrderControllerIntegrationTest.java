@@ -52,9 +52,9 @@ public class OrderControllerIntegrationTest {
         productRepository.save(product);
 
         Product product2 = new Product();
-        product.setName("Test Product2");
-        product.setPrice(BigDecimal.valueOf(99));
-        product.setQuantity(100);
+        product2.setName("Test Product2");
+        product2.setPrice(BigDecimal.valueOf(99));
+        product2.setQuantity(100);
         productRepository.save(product2);
 
 
