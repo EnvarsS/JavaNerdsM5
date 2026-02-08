@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.codegym.springbootdemo.exception.ProductNotFoundException;
 import org.codegym.springbootdemo.exception.UserNotFoundException;
 import org.codegym.springbootdemo.model.dto.*;
-import org.codegym.springbootdemo.model.entity.Product;
 import org.codegym.springbootdemo.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

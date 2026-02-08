@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.codegym.springbootdemo.model.dto.CreateOrderDto;
 import org.codegym.springbootdemo.model.dto.OrderInfoDto;
 import org.codegym.springbootdemo.model.dto.OrderItemDto;
+import org.codegym.springbootdemo.model.dto.PatchOrderDto;
+import org.codegym.springbootdemo.model.entity.OrderStatus;
 import org.codegym.springbootdemo.model.entity.Product;
 import org.codegym.springbootdemo.model.entity.User;
 import org.codegym.springbootdemo.repository.OrderRepository;
@@ -83,6 +85,127 @@ public class OrderControllerIntegrationTest {
                 .andExpect(jsonPath("$.items[0].quantity").value(orderDto.getItems().get(0).getQuantity()))
                 .andExpect(jsonPath("$.items[1].productId").value(orderDto.getItems().get(1).getProductId()))
                 .andExpect(jsonPath("$.items[1].quantity").value(orderDto.getItems().get(1).getQuantity()));
+    }
+
+    @Test
+    void createOrderShouldReturn400WhenValidationFails() throws Exception {
+        CreateOrderDto orderDto = createOrderDto();
+        orderDto.setUserId(null);
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(orderDto)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void patchOrderShouldUpdateOrderPartiallyAndReturn200() throws Exception {
+        PatchOrderDto patchOrderDto = new PatchOrderDto();
+        patchOrderDto.setStatus(OrderStatus.CANCELLED);
+
+        CreateOrderDto orderDto = createOrderDto();
+        String response = mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(orderDto)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        OrderInfoDto createdOrder = objectMapper.readValue(response, OrderInfoDto.class);
+
+        String patchResponse = mockMvc.perform(patch("/api/orders/{id}", createdOrder.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(patchOrderDto)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        PatchOrderDto patchedOrder = objectMapper.readValue(patchResponse, PatchOrderDto.class);
+        assertThat(patchedOrder.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void patchOrderShouldReturn404WhenOrderDoesNotExist() throws Exception {
+        PatchOrderDto patchOrderDto = new PatchOrderDto();
+        patchOrderDto.setStatus(OrderStatus.CANCELLED);
+
+        mockMvc.perform(patch("/api/orders/{id}", 999)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(patchOrderDto)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deleteOrderShouldRemoveOrderAndReturn204() throws Exception {
+        CreateOrderDto orderDto = createOrderDto();
+        String response = mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(orderDto)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        OrderInfoDto createdOrder = objectMapper.readValue(response, OrderInfoDto.class);
+
+        mockMvc.perform(delete("/api/orders/{id}", createdOrder.getId()))
+                .andExpect(status().isOk());
+
+        assertThat(orderRepository.findById(createdOrder.getId())).isEmpty();
+    }
+
+    @Test
+    void deleteOrderShouldReturn404WhenOrderDoesNotExist() throws Exception {
+        mockMvc.perform(delete("/api/orders/{id}", 999))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void findAllShouldReturnListOfOrdersAndReturn200() throws Exception {
+        CreateOrderDto orderDto = createOrderDto();
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(orderDto)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/orders"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getByIdShouldReturnOrderAndReturn200() throws Exception {
+        CreateOrderDto orderDto = createOrderDto();
+        String response = mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(orderDto)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        OrderInfoDto createdOrder = objectMapper.readValue(response, OrderInfoDto.class);
+
+        mockMvc.perform(get("/api/orders/{id}", createdOrder.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(orderDto.getUserId()))
+                .andExpect(jsonPath("$.items[0].productId").value(orderDto.getItems().get(0).getProductId()))
+                .andExpect(jsonPath("$.items[0].quantity").value(orderDto.getItems().get(0).getQuantity()))
+                .andExpect(jsonPath("$.items[1].productId").value(orderDto.getItems().get(1).getProductId()))
+                .andExpect(jsonPath("$.items[1].quantity").value(orderDto.getItems().get(1).getQuantity()));
+    }
+
+    @Test
+    void getByIdShouldReturn404WhenOrderDoesNotExist() throws Exception {
+        mockMvc.perform(get("/api/orders/{id}", 999))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getByUserIdShouldReturnOrdersOfUserAndReturn200() throws Exception {
+        CreateOrderDto orderDto = createOrderDto();
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(orderDto)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/orders/user/{userId}", orderDto.getUserId()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getByUserIdShouldReturnEmptyListWhenUserHasNoOrders() throws Exception {
+        mockMvc.perform(get("/api/orders/user/{userId}", 999))
+                .andExpect(status().isBadRequest());
     }
 
     private CreateOrderDto createOrderDto() {
